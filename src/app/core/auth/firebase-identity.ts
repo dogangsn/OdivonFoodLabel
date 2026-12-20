@@ -37,6 +37,8 @@ export class FirebaseIdentity {
     this.auth = getAuth(this.app);
     await setPersistence(this.auth, browserLocalPersistence);
     onAuthStateChanged(this.auth, (user) => this.user.set(user));
+    await this.auth.authStateReady();
+    this.user.set(this.auth.currentUser);
     if (environment.appCheckSiteKey) {
       this.appCheck = initializeAppCheck(this.app, {
         provider: new ReCaptchaEnterpriseProvider(environment.appCheckSiteKey),
@@ -64,7 +66,9 @@ export class FirebaseIdentity {
   async signIn(email: string, password: string): Promise<User> {
     await this.initialize();
     if (!this.auth) throw new Error('Firebase Auth is not configured.');
-    return (await signInWithEmailAndPassword(this.auth, email, password)).user;
+    const user = (await signInWithEmailAndPassword(this.auth, email, password)).user;
+    this.user.set(user);
+    return user;
   }
 
   async register(name: string, email: string, password: string): Promise<User> {
@@ -72,12 +76,14 @@ export class FirebaseIdentity {
     if (!this.auth) throw new Error('Firebase Auth is not configured.');
     const user = (await createUserWithEmailAndPassword(this.auth, email, password)).user;
     await updateProfile(user, { displayName: name });
+    this.user.set(user);
     return user;
   }
 
   async logout(): Promise<void> {
     await this.initialize();
     if (this.auth) await signOut(this.auth);
+    this.user.set(null);
   }
 
   async resetPassword(email: string): Promise<void> {

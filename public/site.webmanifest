@@ -1,0 +1,10 @@
+{
+  "name": "Odivon FoodLabel",
+  "short_name": "FoodLabel",
+  "description": "Gıda etiketi, 14 alerjen kontrolü, besin bildirimi ve TGK / EU 1169/2011 mevzuat uyum platformu.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#060916",
+  "theme_color": "#4f46e5",
+  "lang": "tr"
+}

@@ -49,31 +49,32 @@ import { VersionStore } from '../../core/version/version-store';
         (click)="onBackdropClick()"
       >
         <section
-          class="odv-zoom-in relative w-full max-w-lg overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-2xl shadow-indigo-500/15 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/70"
+          class="odv-zoom-in relative w-full max-w-md overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl shadow-indigo-500/20 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/80"
           (click)="$event.stopPropagation()"
         >
-          <!-- Glowing top gradient bar -->
-          <div class="h-2 w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-400"></div>
+          <!-- Hero Header -->
+          <div class="relative overflow-hidden bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-950 p-6 text-white sm:p-7">
+            <div class="pointer-events-none absolute -end-16 -top-16 size-48 rounded-full bg-fuchsia-500/25 blur-3xl" aria-hidden="true"></div>
+            <div class="pointer-events-none absolute -bottom-16 -start-16 size-44 rounded-full bg-emerald-500/20 blur-3xl" aria-hidden="true"></div>
 
-          <div class="relative p-6 pb-4 sm:p-7 sm:pb-4">
             @if (!version.updateRequired()) {
               <button
                 type="button"
                 (click)="version.closeModal()"
                 [attr.aria-label]="'common.close' | t"
-                class="odv-icon-btn absolute end-5 top-5 !rounded-full"
+                class="absolute end-4 top-4 grid size-9 place-items-center rounded-full bg-white/10 text-white/80 transition hover:bg-white/20 hover:text-white"
               >
                 <span class="material-symbols-rounded !text-lg" aria-hidden="true">close</span>
               </button>
             }
 
-            <div class="flex items-start gap-4">
+            <div class="relative z-10 flex items-center gap-4">
               <div
-                class="relative flex size-14 shrink-0 items-center justify-center rounded-2xl text-white shadow-lg"
+                class="relative flex size-14 shrink-0 items-center justify-center rounded-2xl text-white shadow-xl ring-1 ring-white/20"
                 [class]="
                   version.updateRequired()
-                    ? 'bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500 shadow-indigo-500/30'
-                    : 'bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-500/25'
+                    ? 'bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 shadow-indigo-500/40'
+                    : 'bg-gradient-to-br from-emerald-500 to-teal-500 shadow-emerald-500/30'
                 "
               >
                 <span class="material-symbols-rounded !text-3xl" aria-hidden="true">
@@ -81,87 +82,91 @@ import { VersionStore } from '../../core/version/version-store';
                 </span>
                 @if (version.updateRequired()) {
                   <span class="absolute -end-1 -top-1 flex size-3.5">
-                    <span
-                      class="absolute inline-flex size-full animate-ping rounded-full bg-rose-400 opacity-75"
-                    ></span>
-                    <span
-                      class="relative inline-flex size-3.5 rounded-full border-2 border-white bg-rose-500 dark:border-slate-900"
-                    ></span>
+                    <span class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-300 opacity-75"></span>
+                    <span class="relative inline-flex size-3.5 rounded-full border-2 border-slate-950 bg-emerald-400"></span>
                   </span>
                 }
               </div>
 
-              <div class="min-w-0 pe-8">
+              <div class="min-w-0 pe-6">
                 <span
-                  class="block text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400"
+                  class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-[.15em] text-indigo-200"
                 >
                   {{ (version.updateRequired() ? 'update.badgeRequired' : 'update.badgeCurrent') | t }}
                 </span>
-                <h2
-                  id="odv-update-title"
-                  class="m-0 mt-0.5 text-xl font-black tracking-tight text-slate-900 dark:text-white"
-                >
+                <h2 id="odv-update-title" class="m-0 mt-2 text-xl font-black tracking-tight text-white">
                   {{ (version.updateRequired() ? 'update.title' : 'update.infoTitle') | t }}
                 </h2>
-                <p class="mb-0 mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-                  {{ 'update.current' | t }}:
-                  <strong class="font-mono text-slate-800 dark:text-slate-200"
-                    >v{{ version.current.version }}</strong
-                  >
-                  @if (version.remote()?.version && version.updateRequired()) {
-                    <span class="mx-1">→</span>
-                    {{ 'update.next' | t }}:
-                    <strong class="font-mono text-emerald-600 dark:text-emerald-400"
-                      >v{{ version.remote()?.version }}</strong
-                    >
-                  }
-                </p>
               </div>
+            </div>
+
+            <!-- Version Diff Pill -->
+            <div class="relative z-10 mt-5 flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.06] px-3.5 py-2.5 text-xs backdrop-blur-sm">
+              <span class="text-slate-300">{{ 'update.current' | t }}</span>
+              <span class="rounded-lg bg-white/10 px-2 py-0.5 font-mono font-bold text-white"
+                >v{{ version.current.version }}</span
+              >
+              @if (version.remote()?.version && version.updateRequired()) {
+                <span class="material-symbols-rounded directional-icon !text-base text-emerald-400" aria-hidden="true"
+                  >arrow_forward</span
+                >
+                <span class="rounded-lg border border-emerald-400/30 bg-emerald-500/20 px-2 py-0.5 font-mono font-extrabold text-emerald-300"
+                  >v{{ version.remote()?.version }}</span
+                >
+              } @else if (version.current.commit) {
+                <span class="ms-auto font-mono text-[11px] text-slate-400">#{{ version.current.commit }}</span>
+              }
             </div>
           </div>
 
-          @if (version.remote()?.releaseNotes?.length) {
-            <div class="px-6 py-3 sm:px-7">
-              <div
-                class="rounded-2xl border border-slate-200/80 bg-slate-50 p-4 dark:border-slate-700/80 dark:bg-slate-800/60"
-              >
-                <span class="mb-2 block text-xs font-bold text-slate-700 dark:text-slate-200">
+          <!-- Body -->
+          <div class="space-y-4 p-6">
+            @if (version.remote()?.releaseNotes?.length) {
+              <div class="rounded-2xl border border-slate-200/80 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/50">
+                <span class="mb-2 block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   {{ 'update.notesTitle' | t }}
                 </span>
-                <ul class="m-0 space-y-1.5 ps-4 text-xs text-slate-600 dark:text-slate-300">
+                <ul class="m-0 space-y-1.5 ps-4 text-xs font-medium text-slate-700 dark:text-slate-200">
                   @for (note of version.remote()?.releaseNotes; track note) {
                     <li>{{ note }}</li>
                   }
                 </ul>
               </div>
-            </div>
-          } @else {
-            <div class="px-6 py-2 sm:px-7">
+            }
+
+            @if (version.updateRequired()) {
+              <ul class="m-0 list-none space-y-2.5 p-0 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <li class="flex items-center gap-2.5">
+                  <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
+                    <span class="material-symbols-rounded !text-base" aria-hidden="true">cleaning_services</span>
+                  </span>
+                  <span>Önbellek ve eski oturum çerezleri temizlenir</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
+                    <span class="material-symbols-rounded !text-base" aria-hidden="true">auto_awesome</span>
+                  </span>
+                  <span>Yeni tasarım ve güncel modüller sıfır hatayla yüklenir</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300">
+                    <span class="material-symbols-rounded !text-base" aria-hidden="true">login</span>
+                  </span>
+                  <span>Güvenliğiniz için giriş ekranına yönlendirilirsiniz</span>
+                </li>
+              </ul>
+            } @else {
               <p class="m-0 text-xs leading-5 text-slate-500 dark:text-slate-400">
                 {{ 'update.body' | t }}
                 @if (version.current.buildId) {
-                  <span class="ms-1 font-mono text-[11px] text-slate-400"
-                    >({{ version.current.buildId }})</span
-                  >
+                  <span class="mt-1 block font-mono text-[11px] text-slate-400">{{ version.current.buildId }}</span>
                 }
               </p>
-            </div>
-          }
+            }
+          </div>
 
-          @if (version.updateRequired()) {
-            <div class="px-6 pt-2 sm:px-7">
-              <div
-                class="flex items-start gap-2.5 rounded-xl border border-amber-200/80 bg-amber-50/80 px-3.5 py-2.5 text-xs font-medium text-amber-800 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-200"
-              >
-                <span class="material-symbols-rounded !text-base shrink-0 mt-0.5" aria-hidden="true">cookie</span>
-                <span>{{ 'update.sessionResetHint' | t }}</span>
-              </div>
-            </div>
-          }
-
-          <footer
-            class="mt-2 flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 bg-slate-50/70 px-6 py-4 dark:border-slate-800 dark:bg-slate-900/60 sm:px-7"
-          >
+          <!-- Footer Actions -->
+          <footer class="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 bg-slate-50/70 px-6 py-4 dark:border-slate-800 dark:bg-slate-900/70">
             @if (!version.updateRequired()) {
               <button
                 type="button"
@@ -184,7 +189,7 @@ import { VersionStore } from '../../core/version/version-store';
             @if (version.updateRequired()) {
               <button
                 type="button"
-                class="odv-btn-primary w-full sm:w-auto"
+                class="odv-btn-primary w-full"
                 [disabled]="version.updating()"
                 (click)="version.applyUpdate()"
               >

@@ -6,7 +6,6 @@ import {
   minLength,
   required,
   submit,
-  validate,
 } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthStore } from '../../core/auth/auth-store';
@@ -360,11 +359,7 @@ const THEME_KEY = 'odivon:theme';
 
                   @if (authForm.password().touched() && authForm.password().invalid()) {
                     <span class="mt-1 block text-xs font-medium text-rose-600 dark:text-rose-400">
-                      {{
-                        isRegister
-                          ? 'En az 10 karakter; büyük/küçük harf, rakam ve sembol içermelidir.'
-                          : 'Şifre en az 8 karakter olmalıdır.'
-                      }}
+                      Şifre en az 6 karakter olmalıdır.
                     </span>
                   }
                 </label>
@@ -486,13 +481,7 @@ export class AuthPage {
     required(p.email);
     email(p.email);
     required(p.password);
-    minLength(p.password, this.isRegister ? 10 : 8);
-    if (this.isRegister)
-      validate(p.password, ({ value }) =>
-        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).+$/.test(value())
-          ? undefined
-          : { kind: 'passwordStrength', message: 'Şifre yeterince güçlü değil.' },
-      );
+    minLength(p.password, 6);
   });
 
   readonly passwordStrength = computed(() => {
@@ -535,10 +524,16 @@ export class AuthPage {
       try {
         const value = this.model();
         if (this.isRegister && !this.consent()) throw new Error('Koşulları kabul etmelisiniz.');
-        if (this.isRegister)
-          await this.auth.register(value.name, value.company, value.email, value.password);
-        else await this.auth.signIn(value.email, value.password);
-        await this.router.navigateByUrl('/overview');
+        const session = this.isRegister
+          ? await this.auth.register(value.name, value.company, value.email, value.password)
+          : await this.auth.signIn(value.email, value.password);
+        if (!session.emailVerified) {
+          await this.router.navigateByUrl('/verify-email');
+        } else if (!session.onboardingCompleted) {
+          await this.router.navigateByUrl('/onboarding');
+        } else {
+          await this.router.navigateByUrl('/overview');
+        }
       } catch (error) {
         this.error.set(error instanceof Error ? error.message : 'İşlem tamamlanamadı.');
       } finally {

@@ -1,3 +1,20 @@
 User-agent: *
-Disallow: /
+Allow: /
+Allow: /login
+Allow: /register
+Allow: /legal/
+Disallow: /overview
+Disallow: /products
+Disallow: /recipes
+Disallow: /allergens
+Disallow: /nutrition
+Disallow: /approvals
+Disallow: /activity
+Disallow: /settings
+Disallow: /billing
+Disallow: /onboarding
+Disallow: /verify-email
+Disallow: /subscription-required
+Disallow: /subscription-result
 
+Sitemap: https://foodlabel.odivon.com/sitemap.xml
