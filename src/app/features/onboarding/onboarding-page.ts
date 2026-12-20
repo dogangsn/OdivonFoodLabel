@@ -1,9 +1,10 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { email, FormField, form, required, submit } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { apiErrorDetails } from '../../core/api/api-error';
 import { AuthStore } from '../../core/auth/auth-store';
 
 @Component({
@@ -55,15 +56,12 @@ import { AuthStore } from '../../core/auth/auth-store';
                 autocomplete="organization"
                 [formField]="setupForm.legalName" /></label
             ><label
-              ><span class="mb-1.5 block text-xs font-bold">Vergi / kayıt numarası</span
-              ><input class="odv-input" [formField]="setupForm.taxNumber" /></label
-            ><label
               ><span class="mb-1.5 block text-xs font-bold">Üretim tesisi *</span
               ><input class="odv-input" [formField]="setupForm.productionSite" /></label
             ><label
               ><span class="mb-1.5 block text-xs font-bold">Ülke *</span
               ><input class="odv-input" [formField]="setupForm.country" /></label
-            ><label
+            ><label class="sm:col-span-2"
               ><span class="mb-1.5 block text-xs font-bold">Saat dilimi *</span
               ><select class="odv-input" [formField]="setupForm.timezone">
                 <option value="Europe/Istanbul">Europe/Istanbul</option>
@@ -85,9 +83,10 @@ import { AuthStore } from '../../core/auth/auth-store';
                 class="odv-input"
                 type="email"
                 [formField]="setupForm.regulatoryContactEmail" /></label
-            ><label
-              ><span class="mb-1.5 block text-xs font-bold">Sorumlu telefon</span
-              ><input class="odv-input" [formField]="setupForm.regulatoryContactPhone"
+            ><label class="sm:col-span-2"
+              ><span class="mb-1.5 block text-xs font-bold"
+                >Sorumlu telefon <span class="font-normal text-slate-400">(isteğe bağlı)</span></span
+              ><input class="odv-input" autocomplete="tel" [formField]="setupForm.regulatoryContactPhone"
             /></label>
             @if (error()) {
               <div
@@ -116,7 +115,6 @@ export class OnboardingPage {
   readonly auth = inject(AuthStore);
   readonly model = signal({
     legalName: this.auth.session()?.tenantName ?? '',
-    taxNumber: '',
     productionSite: '',
     country: 'Türkiye',
     timezone: 'Europe/Istanbul',
@@ -145,20 +143,33 @@ export class OnboardingPage {
       this.saving.set(true);
       this.error.set('');
       try {
+        const m = this.model();
+        const phone = m.regulatoryContactPhone.trim();
         await firstValueFrom(
           this.http.post(`${environment.apiBaseUrl}/food-label/onboarding/complete`, {
-            ...this.model(),
-            targetMarkets: this.model()
-              .targetMarketsText.split(',')
+            legalName: m.legalName.trim(),
+            productionSite: m.productionSite.trim(),
+            country: m.country.trim(),
+            timezone: m.timezone,
+            regulatoryContactName: m.regulatoryContactName.trim(),
+            regulatoryContactEmail: m.regulatoryContactEmail.trim(),
+            ...(phone ? { regulatoryContactPhone: phone } : {}),
+            targetMarkets: m.targetMarketsText
+              .split(',')
               .map((item) => item.trim())
               .filter(Boolean),
-            targetMarketsText: undefined,
           }),
         );
         await this.auth.refreshProfile();
         await this.router.navigateByUrl('/overview');
       } catch (e) {
-        this.error.set(e instanceof Error ? e.message : 'Kurulum tamamlanamadı.');
+        this.error.set(
+          e instanceof HttpErrorResponse
+            ? apiErrorDetails(e, 'Kurulum tamamlanamadı.').message
+            : e instanceof Error
+              ? e.message
+              : 'Kurulum tamamlanamadı.',
+        );
       } finally {
         this.saving.set(false);
       }
