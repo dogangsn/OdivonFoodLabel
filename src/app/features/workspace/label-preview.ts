@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { RecordDraft } from './food-label.api';
 import {
   KIND_META,
@@ -18,9 +18,20 @@ interface Segment {
   selector: 'app-label-preview',
   template: `
     <div class="space-y-4">
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between gap-2">
         <span class="odv-kicker">Canlı etiket önizlemesi</span>
-        <span class="odv-badge-violet">{{ draft().locale || 'tr-TR' }}</span>
+        <div class="flex items-center gap-1.5">
+          <span class="odv-badge-violet">{{ draft().locale || 'tr-TR' }}</span>
+          <button
+            type="button"
+            class="odv-icon-btn !size-8 no-print"
+            aria-label="Etiketi yazdır"
+            title="Etiketi yazdır"
+            (click)="printLabel()"
+          >
+            <span class="material-symbols-rounded !text-[18px]" aria-hidden="true">print</span>
+          </button>
+        </div>
       </div>
 
       <article
@@ -102,14 +113,23 @@ interface Segment {
 
       @if (missingAllergens().length) {
         <div
-          class="flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200"
+          class="flex flex-col gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200"
           role="status"
         >
-          <span class="material-symbols-rounded !text-lg">warning</span>
-          <span
-            >Bileşenlerde geçiyor ama beyan edilmemiş:
-            <strong>{{ missingAllergens().join(', ') }}</strong></span
+          <div class="flex gap-2">
+            <span class="material-symbols-rounded !text-lg shrink-0">warning</span>
+            <span
+              >Bileşenlerde geçiyor ama beyan edilmemiş:
+              <strong>{{ missingAllergens().join(', ') }}</strong></span
+            >
+          </div>
+          <button
+            type="button"
+            class="self-start rounded-lg bg-amber-600/15 px-2.5 py-1 text-[11px] font-bold text-amber-900 transition hover:bg-amber-600/25 dark:bg-amber-400/15 dark:text-amber-100 dark:hover:bg-amber-400/25"
+            (click)="declareMissingAllergens.emit(missingAllergens())"
           >
+            Algılananları beyana ekle
+          </button>
         </div>
       }
 
@@ -147,6 +167,13 @@ interface Segment {
 })
 export class LabelPreview {
   readonly draft = input.required<RecordDraft>();
+  readonly declareMissingAllergens = output<readonly string[]>();
+
+  printLabel(): void {
+    if (typeof window !== 'undefined' && typeof window.print === 'function') {
+      window.print();
+    }
+  }
 
   readonly showContent = computed(() => KIND_META[this.draft().kind].sections.includes('content'));
   readonly showNutrition = computed(() =>

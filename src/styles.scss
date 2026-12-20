@@ -4,49 +4,66 @@
   @include mat.theme((color: (primary: mat.$violet-palette, tertiary: mat.$blue-palette), typography: "Plus Jakarta Sans", density: 0));
   color-scheme: light;
   font-family: "Plus Jakarta Sans", sans-serif;
+  --odivon-bg-default: #f8fafc;
+  --odivon-bg-card: #ffffff;
+  --odivon-text-default: #0f172a;
+  --odivon-text-secondary: #64748b;
+  --odivon-border: #e2e8f0;
+  --odivon-bg-hover: rgba(99, 102, 241, 0.08);
 }
 
-:root.dark { color-scheme: dark; }
+:root.dark {
+  color-scheme: dark;
+  --odivon-bg-default: #0b1120;
+  --odivon-bg-card: #0f172a;
+  --odivon-text-default: #f8fafc;
+  --odivon-text-secondary: #94a3b8;
+  --odivon-border: #1e293b;
+  --odivon-bg-hover: rgba(99, 102, 241, 0.14);
+}
+
 * { box-sizing: border-box; }
 html, body { min-height: 100%; margin: 0; }
-body { background: #f8fafc; color: #0f172a; -webkit-font-smoothing: antialiased; }
-.dark body { background: #0b1120; color: #f8fafc; }
+body { background: var(--odivon-bg-default); color: var(--odivon-text-default); -webkit-font-smoothing: antialiased; }
+
 // Base rules live in Tailwind's base layer so utilities (odv-*, text-*, border-*) can override them.
 @layer base {
-button, input, select, textarea { font: inherit; }
-button { cursor: pointer; border: 0; }
-.material-symbols-rounded {
-  display: inline-block;
-  overflow: hidden;
-  width: 1em;
-  font-family: 'Material Symbols Rounded';
-  font-size: 20px;
-  font-style: normal;
-  font-weight: normal;
-  line-height: 1;
-  letter-spacing: normal;
-  text-transform: none;
-  white-space: nowrap;
-  word-wrap: normal;
-  direction: ltr;
-  -webkit-font-feature-settings: 'liga';
-  font-feature-settings: 'liga';
-  -webkit-font-smoothing: antialiased;
+  button, input, select, textarea { font: inherit; }
+  button { cursor: pointer; border: 0; }
+  .material-symbols-rounded {
+    display: inline-block; overflow: hidden; width: 1em; font-family: 'Material Symbols Rounded';
+    font-size: 20px; font-style: normal; font-weight: normal; line-height: 1; letter-spacing: normal;
+    text-transform: none; white-space: nowrap; word-wrap: normal; direction: ltr;
+    font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased;
+  }
 }
-}
+
 .custom-scroll { scrollbar-width: thin; scrollbar-color: #94a3b8 transparent; }
+.dark .custom-scroll { scrollbar-color: #334155 transparent; }
 .rtl .directional-icon { transform: scaleX(-1); }
 
-.odv-swal-popup { border-radius: 1rem !important; font-family: "Plus Jakarta Sans", sans-serif !important; }
-.odv-swal-confirm { border-radius: .75rem !important; background: #6d28d9 !important; }
-.odv-swal-danger { border-radius: .75rem !important; background: #dc2626 !important; }
-.odv-swal-cancel { border-radius: .75rem !important; background: #e2e8f0 !important; color: #334155 !important; }
+/* SweetAlert2 Odivon theme */
+html.swal2-shown, html.swal2-height-auto, body.swal2-shown, body.swal2-height-auto { height: 100% !important; min-height: 100% !important; }
+body.swal2-toast-shown .swal2-container { background: transparent !important; backdrop-filter: none !important; pointer-events: none !important; }
+.swal2-container { z-index: 10000 !important; }
+.swal2-container.swal2-backdrop-show:not(.swal2-top-end) { background: rgba(15, 23, 42, .55) !important; backdrop-filter: blur(8px) !important; }
+.swal2-popup { background: var(--odivon-bg-card) !important; color: var(--odivon-text-default) !important; border: 1px solid var(--odivon-border) !important; border-radius: 1.5rem !important; font-family: "Plus Jakarta Sans", sans-serif !important; }
+.swal2-popup.swal2-toast { border-radius: 1rem !important; pointer-events: auto !important; }
+.swal2-title { font-weight: 800 !important; color: var(--odivon-text-default) !important; }
+.swal2-html-container { color: var(--odivon-text-secondary) !important; }
+.odv-swal-popup { border-radius: 1.5rem !important; }
+.odivon-btn-primary, .odv-swal-confirm { border-radius: .75rem !important; background: linear-gradient(135deg, #6366f1, #8b5cf6) !important; color: #fff !important; font-weight: 700 !important; padding: .65rem 1.25rem !important; }
+.odivon-btn-danger, .odv-swal-danger { border-radius: .75rem !important; background: linear-gradient(135deg, #f43f5e, #e11d48) !important; color: #fff !important; font-weight: 700 !important; padding: .65rem 1.25rem !important; }
+.odivon-btn-cancel, .odv-swal-cancel { border-radius: .75rem !important; background: transparent !important; color: var(--odivon-text-secondary) !important; border: 1px solid var(--odivon-border) !important; font-weight: 700 !important; padding: .65rem 1.25rem !important; }
 
 @keyframes odv-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes odv-slide { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes odv-rise { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes odv-zoom { from { transform: scale(.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .odv-fade-in { animation: odv-fade .18s ease-out; }
 .odv-slide-in { animation: odv-slide .22s cubic-bezier(.2, .8, .2, 1); }
+.odv-zoom-in { animation: odv-zoom .18s cubic-bezier(.16, 1, .3, 1); }
 .rtl .odv-slide-in { animation-name: odv-fade; }
 .odv-rise { animation: odv-rise .3s ease-out both; }
-@media (prefers-reduced-motion: reduce) { .odv-fade-in, .odv-slide-in, .odv-rise { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .odv-fade-in, .odv-slide-in, .odv-zoom-in, .odv-rise { animation: none; } }
+@media print { aside, header, footer, .no-print { display: none !important; } }

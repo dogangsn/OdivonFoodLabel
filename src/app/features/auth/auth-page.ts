@@ -13,10 +13,11 @@ import { AuthStore } from '../../core/auth/auth-store';
 import { pendingPartner, setPartnerCodeFromForm } from '../../core/partner/partner-code';
 import { TranslatePipe } from '../../core/i18n/i18n';
 import { PRODUCT } from '../../domain/product-manifest';
+import { LanguageSelector } from '../../shared/ui/language-selector';
 
 @Component({
   selector: 'app-auth-page',
-  imports: [FormField, RouterLink, TranslatePipe],
+  imports: [FormField, RouterLink, TranslatePipe, LanguageSelector],
   template: `
     <main class="min-h-screen bg-slate-950 text-white lg:grid lg:grid-cols-[1.08fr_.92fr]">
       <section
@@ -63,9 +64,12 @@ import { PRODUCT } from '../../domain/product-manifest';
         <p class="relative text-xs text-indigo-300">Odivon güvenli bulut altyapısı · KVKK odaklı</p>
       </section>
       <section
-        class="flex min-h-screen items-center justify-center bg-slate-50 p-5 text-slate-900 dark:bg-[#0b1120] dark:text-white"
+        class="relative flex min-h-screen items-center justify-center bg-slate-50 p-5 text-slate-900 dark:bg-[#0b1120] dark:text-white"
       >
-        <div class="w-full max-w-md">
+        <div class="absolute end-5 top-5">
+          <app-language-selector />
+        </div>
+        <div class="w-full max-w-md pt-8 lg:pt-0">
           <div class="mb-8 flex items-center gap-3 lg:hidden">
             <span class="grid size-10 place-items-center rounded-xl bg-violet-600 text-white"
               ><span class="material-symbols-rounded">verified_user</span></span

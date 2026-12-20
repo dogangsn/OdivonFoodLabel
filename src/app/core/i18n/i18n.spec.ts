@@ -27,4 +27,11 @@ describe('I18nStore', () => {
     expect(document.documentElement.dir).toBe('ltr');
     expect(document.documentElement.classList.contains('rtl')).toBe(false);
   });
+  it('supports parameter interpolation and multi-tier fallback', () => {
+    const store = TestBed.inject(I18nStore);
+    expect(store.t('Hello {{ name }}', { name: 'Odivon' })).toBe('Hello Odivon');
+    store.setLanguage('de');
+    expect(store.t('nav.audit')).toBe('Prüfpfad');
+    expect(store.t('product.tagline')).toContain('etiket');
+  });
 });

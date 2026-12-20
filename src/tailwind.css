@@ -86,9 +86,25 @@
 }
 @utility odv-icon-btn {
   display: inline-grid; width: 2.5rem; height: 2.5rem; place-items: center; border-radius: .75rem; color: var(--color-slate-500); transition: background-color .15s, color .15s;
-  &:hover { background: var(--color-slate-100); color: var(--color-slate-800); }
+  &:hover { background: var(--color-slate-100); color: var(--color-indigo-600); }
   &:focus-visible { outline: 3px solid rgb(124 58 237 / .35); outline-offset: 1px; }
-  &:where(.dark, .dark *) { color: var(--color-slate-400); &:hover { background: var(--color-slate-800); color: var(--color-white); } }
+  &:where(.dark, .dark *) { color: var(--color-slate-400); &:hover { background: var(--color-slate-800); color: var(--color-indigo-400); } }
+}
+@utility odv-icon-btn-danger {
+  &:hover { background: var(--color-rose-50); color: var(--color-rose-600); }
+  &:where(.dark, .dark *):hover { background: rgb(244 63 94 / .14); color: var(--color-rose-400); }
+}
+@utility odv-kpi-card {
+  display: flex; flex-direction: column; justify-content: space-between; border-radius: 1.25rem; padding: 1.5rem;
+  border: 1px solid color-mix(in srgb, var(--color-slate-200) 80%, transparent);
+  background: var(--color-white); box-shadow: var(--shadow-card);
+  transition: box-shadow .2s, transform .2s, border-color .2s;
+  &:hover { box-shadow: var(--shadow-card-hover); transform: translateY(-2px); border-color: var(--color-primary-200); }
+  &:where(.dark, .dark *) {
+    border-color: var(--color-slate-800); background: var(--color-slate-900);
+    box-shadow: 0 1px 0 rgb(255 255 255 / .03) inset, 0 18px 50px rgb(0 0 0 / .2);
+    &:hover { border-color: color-mix(in srgb, var(--color-primary-500) 40%, var(--color-slate-800)); }
+  }
 }
 
 /* Segmented control and chips */

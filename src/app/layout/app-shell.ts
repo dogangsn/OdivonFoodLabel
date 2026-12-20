@@ -5,10 +5,12 @@ import { filter, map } from 'rxjs';
 import { AuthStore } from '../core/auth/auth-store';
 import { PartnerClaim } from '../core/partner/partner-claim';
 import { partnerClaimNotice } from '../core/partner/partner-code';
-import { I18nStore, SupportedLang, TranslatePipe } from '../core/i18n/i18n';
+import { I18nStore, TranslatePipe } from '../core/i18n/i18n';
+import { VersionStore } from '../core/version/version-store';
 import { PRODUCT_NAVIGATION } from '../domain/domain-navigation';
 import { PRODUCT } from '../domain/product-manifest';
 import { initials } from '../features/workspace/food-label.model';
+import { LanguageSelector } from '../shared/ui/language-selector';
 
 interface MenuItem {
   readonly path: string;
@@ -24,7 +26,7 @@ const THEME_KEY = 'odivon:theme';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe, LanguageSelector],
   template: `
     <div class="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#0b1120] dark:text-slate-100">
       <a
@@ -101,7 +103,27 @@ const THEME_KEY = 'odivon:theme';
           }
         </nav>
 
-        <div class="border-t border-slate-100 p-3 dark:border-slate-800">
+        <div class="space-y-2 border-t border-slate-100 p-3 dark:border-slate-800">
+          <button
+            type="button"
+            (click)="version.openModal()"
+            class="flex w-full items-center justify-between rounded-xl border border-slate-200/70 bg-slate-50/80 px-3 py-2 text-start text-[11px] font-semibold text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50/60 hover:text-indigo-700 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-300 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-300"
+          >
+            <span class="inline-flex items-center gap-2">
+              <span class="relative flex size-2">
+                @if (version.updateRequired()) {
+                  <span class="absolute inline-flex size-full animate-ping rounded-full bg-rose-400 opacity-75"></span>
+                  <span class="relative inline-flex size-2 rounded-full bg-rose-500"></span>
+                } @else {
+                  <span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span>
+                }
+              </span>
+              <span>{{ (version.updateRequired() ? 'update.statusAvailable' : 'update.statusOnline') | t }}</span>
+            </span>
+            <span class="font-mono text-[10px] font-bold text-slate-400 dark:text-slate-500"
+              >v{{ version.current.version }}</span
+            >
+          </button>
           <div class="flex items-center gap-3 rounded-xl p-2">
             <span
               class="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-100 to-indigo-100 text-xs font-black text-violet-700 dark:from-violet-500/20 dark:to-indigo-500/20 dark:text-violet-200"
@@ -146,18 +168,8 @@ const THEME_KEY = 'odivon:theme';
               <strong class="truncate font-bold">{{ currentLabel() | t }}</strong>
             </nav>
           </div>
-          <div class="flex items-center gap-1.5">
-            <label class="sr-only" for="language">Dil</label>
-            <select
-              id="language"
-              class="odv-input !w-auto !rounded-lg !py-1.5 !text-xs"
-              [value]="i18n.currentLang()"
-              (change)="setLanguage($any($event.target).value)"
-            >
-              @for (language of i18n.options; track language.code) {
-                <option [value]="language.code">{{ language.flag }} {{ language.nativeName }}</option>
-              }
-            </select>
+          <div class="flex items-center gap-2">
+            <app-language-selector />
             <button
               type="button"
               class="odv-icon-btn"
@@ -197,6 +209,7 @@ export class AppShell {
   readonly product = PRODUCT;
   readonly auth = inject(AuthStore);
   readonly i18n = inject(I18nStore);
+  readonly version = inject(VersionStore);
   private readonly router = inject(Router);
   readonly mobileOpen = signal(false);
   readonly dark = signal(this.initialTheme());
@@ -253,9 +266,6 @@ export class AppShell {
         const notice = partnerClaimNotice(result, this.i18n.currentLang());
         if (notice) this.partnerNotice.set({ ok: result.status === 'claimed', ...notice });
       });
-  }
-  setLanguage(value: string): void {
-    this.i18n.setLanguage(value as SupportedLang);
   }
   toggleTheme(): void {
     this.dark.update((v) => !v);

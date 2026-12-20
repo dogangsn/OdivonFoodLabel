@@ -5,6 +5,7 @@ import Swal from 'sweetalert2';
 import { PRODUCT_NAVIGATION } from '../../domain/domain-navigation';
 import { PageHeader } from '../../shared/ui/page-header';
 import { SlideOver } from '../../shared/ui/slide-over';
+import { ToastService } from '../../shared/ui/toast';
 import {
   FoodLabelApi,
   FoodLabelDashboard,
@@ -84,6 +85,9 @@ const NUTRITION_FIELDS: readonly { key: NutritionKey; label: string; step: strin
         [description]="description"
       >
         <div actions class="flex flex-wrap gap-2">
+          <button type="button" class="odv-btn-outline" (click)="exportCsv()" [disabled]="!filteredRecords().length">
+            <span class="material-symbols-rounded">table_view</span>CSV
+          </button>
           <button type="button" class="odv-btn-outline" (click)="downloadReport()">
             <span class="material-symbols-rounded">download</span>Uyum paketi
           </button>
@@ -107,69 +111,189 @@ const NUTRITION_FIELDS: readonly { key: NutritionKey; label: string; step: strin
       }
 
       @if (overview) {
-        <!-- Compliance hero + module shortcuts -->
-        <section class="grid grid-cols-1 gap-5 xl:grid-cols-[1.15fr_1fr]">
-          <article
-            class="odv-card relative overflow-hidden border-0 bg-gradient-to-br from-slate-950 via-violet-950 to-indigo-950 p-6 text-white sm:p-7"
-          >
-            <div
-              class="pointer-events-none absolute -end-24 -top-24 size-72 rounded-full bg-violet-500/25 blur-3xl"
-            ></div>
-            <div class="relative flex flex-col gap-6 sm:flex-row sm:items-center">
-              <div class="relative mx-auto size-36 shrink-0 sm:mx-0">
-                <svg viewBox="0 0 120 120" class="size-full -rotate-90" aria-hidden="true">
-                  <circle cx="60" cy="60" r="52" fill="none" stroke="rgb(255 255 255 / .12)" stroke-width="10" />
-                  <circle
-                    cx="60"
-                    cy="60"
-                    r="52"
-                    fill="none"
-                    stroke="url(#odv-score)"
-                    stroke-width="10"
-                    stroke-linecap="round"
-                    [attr.stroke-dasharray]="ring.circumference"
-                    [attr.stroke-dashoffset]="ringOffset()"
-                    class="transition-[stroke-dashoffset] duration-700"
-                  />
-                  <defs>
-                    <linearGradient id="odv-score" x1="0" x2="1" y1="0" y2="1">
-                      <stop offset="0%" stop-color="#a78bfa" />
-                      <stop offset="100%" stop-color="#34d399" />
-                    </linearGradient>
-                  </defs>
-                </svg>
-                <div class="absolute inset-0 grid place-items-center text-center">
-                  <div>
-                    <strong class="block text-4xl font-black leading-none tracking-tight"
-                      >%{{ score() }}</strong
-                    >
-                    <span class="text-[11px] font-semibold text-violet-200">uyum skoru</span>
-                  </div>
+        <!-- Odivon Live Telemetry & Compliance Radar Banner -->
+        <section
+          aria-label="Canlı uyum radarı"
+          class="relative overflow-hidden rounded-2xl border border-slate-800/80 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-5 text-white shadow-xl"
+        >
+          <div class="pointer-events-none absolute -end-20 -top-20 size-64 rounded-full bg-indigo-500/20 blur-3xl"></div>
+          <div class="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+            <div class="flex items-center gap-4">
+              <div class="relative flex items-center justify-center">
+                <div class="flex size-14 items-center justify-center rounded-2xl border border-emerald-500/40 bg-emerald-500/20 text-emerald-400">
+                  <span class="material-symbols-rounded !text-3xl" aria-hidden="true">sensors</span>
                 </div>
+                <span class="absolute -end-1 -top-1 flex size-3.5">
+                  <span class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+                  <span class="relative inline-flex size-3.5 rounded-full border-2 border-slate-900 bg-emerald-500"></span>
+                </span>
               </div>
-              <div class="min-w-0 flex-1">
-                <span
-                  class="inline-flex items-center gap-2 rounded-full bg-emerald-400/10 px-3 py-1 text-[11px] font-bold text-emerald-300"
-                  ><span class="size-1.5 animate-pulse rounded-full bg-emerald-400"></span>Canlı veri</span
-                >
-                <h2 class="mb-2 mt-3 text-2xl font-black tracking-tight">
-                  {{ scoreHeadline() }}
-                </h2>
-                <p class="m-0 text-sm leading-6 text-slate-300">
-                  Ürün, reçete, alerjen, besin beyanı ve pazar onaylarındaki açık işler tek bakışta.
-                </p>
-                <div class="mt-5 grid grid-cols-3 gap-2">
-                  @for (stat of heroStats(); track stat.label) {
-                    <div class="rounded-xl bg-white/[.07] p-3 ring-1 ring-white/10">
-                      <strong class="block text-2xl font-black leading-none">{{ stat.value }}</strong>
-                      <span class="mt-1 block text-[11px] text-slate-300">{{ stat.label }}</span>
-                    </div>
-                  }
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Canlı Uyum Radarı</span>
+                  <span class="rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-medium text-slate-300">
+                    Portföy: {{ dashboard()?.total ?? 0 }} Kayıt
+                  </span>
+                </div>
+                <div class="mt-1 flex flex-wrap items-baseline gap-2">
+                  <span class="text-3xl font-black leading-none tracking-tight text-white">%{{ score() }}</span>
+                  <span class="text-sm font-semibold text-slate-300">{{ scoreHeadline() }}</span>
+                  <span class="rounded-full border border-emerald-500/30 bg-emerald-500/20 px-2 py-0.5 text-xs font-bold text-emerald-300">
+                    {{ dashboard()?.approved ?? 0 }} Onaylı
+                  </span>
                 </div>
               </div>
             </div>
+
+            <div class="w-full space-y-1.5 lg:max-w-xs">
+              <div class="flex justify-between text-xs font-medium text-slate-400">
+                <span>Uyum Seviyesi</span>
+                <span class="font-bold text-white">%{{ score() }}</span>
+                <span>Hedef %100</span>
+              </div>
+              <div class="h-2.5 w-full overflow-hidden rounded-full border border-slate-700/60 bg-slate-800 p-0.5">
+                <div
+                  class="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-indigo-500 transition-all duration-500"
+                  [style.width.%]="score()"
+                ></div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-6 border-t border-slate-800/80 pt-4 text-xs lg:border-t-0 lg:pt-0">
+              <div>
+                <span class="block text-[11px] text-slate-400">30 Gün İçinde</span>
+                <span class="text-lg font-black tracking-tight text-white">{{ dashboard()?.dueSoon ?? 0 }}</span>
+              </div>
+              <div class="h-8 w-px bg-slate-800"></div>
+              <div>
+                <span class="block text-[11px] text-slate-400">Sistem Durumu</span>
+                <span class="inline-flex items-center gap-1.5 font-bold text-emerald-400">
+                  <span class="size-2 animate-pulse rounded-full bg-emerald-400"></span>
+                  Çevrimiçi
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Odivon Executive KPI Cards (4-Column Grid with Signature Gradient Hero) -->
+        <section class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4" aria-label="Temel göstergeler">
+          <!-- KPI 1: Signature Primary Gradient Hero Card -->
+          <article class="odv-rise relative flex flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 p-6 text-white shadow-lg shadow-indigo-500/25">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-white/90">Toplam Kayıt</span>
+                <span class="flex size-10 items-center justify-center rounded-xl bg-white/20 text-white backdrop-blur-xs">
+                  <span class="material-symbols-rounded" aria-hidden="true">folder_copy</span>
+                </span>
+              </div>
+              <div class="mt-4">
+                @if (loading() && !dashboard()) {
+                  <div class="h-11 w-20 animate-pulse rounded-lg bg-white/25"></div>
+                } @else {
+                  <div class="text-4xl font-black leading-none tracking-tight text-white sm:text-5xl">
+                    {{ dashboard()?.total ?? 0 }}
+                  </div>
+                }
+                <div class="mt-1.5 text-xs font-semibold text-white/90">Aktif ürün ve uyum dosyaları</div>
+              </div>
+            </div>
+            <div class="mt-5 flex items-center justify-between border-t border-white/20 pt-3.5 text-xs text-white/85">
+              <span><strong class="font-bold text-white">{{ dashboard()?.products ?? 0 }}</strong> Ürün Kartı</span>
+              <span class="inline-flex items-center gap-1.5 font-bold text-white">
+                <span class="size-2 animate-pulse rounded-full bg-emerald-300"></span>
+                Canlı Veri
+              </span>
+            </div>
           </article>
 
+          <!-- KPI 2: Emerald Positive Accent -->
+          <article class="odv-kpi-card odv-rise" style="animation-delay: 60ms">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Onaylı Kayıt</span>
+                <span class="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+                  <span class="material-symbols-rounded" aria-hidden="true">verified</span>
+                </span>
+              </div>
+              <div class="mt-4">
+                @if (loading() && !dashboard()) {
+                  <div class="odv-skeleton h-11 w-20"></div>
+                } @else {
+                  <div class="text-4xl font-black leading-none tracking-tight text-slate-900 dark:text-white sm:text-5xl">
+                    {{ dashboard()?.approved ?? 0 }}
+                  </div>
+                }
+                <div class="mt-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">Yayınlanabilir onaylı etiketler</div>
+              </div>
+            </div>
+            <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs dark:border-slate-800/80">
+              <span class="text-slate-500 dark:text-slate-400">
+                <strong class="font-bold text-slate-900 dark:text-white">%{{ approvalRate() }}</strong> Onay Oranı
+              </span>
+              <span class="font-bold text-emerald-600 dark:text-emerald-400">Sağlıklı Akış</span>
+            </div>
+          </article>
+
+          <!-- KPI 3: Amber Warning / Action Card -->
+          <article class="odv-kpi-card odv-rise" style="animation-delay: 120ms">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Aksiyon &amp; Alerjen</span>
+                <span class="flex size-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
+                  <span class="material-symbols-rounded" aria-hidden="true">warning</span>
+                </span>
+              </div>
+              <div class="mt-4">
+                @if (loading() && !dashboard()) {
+                  <div class="odv-skeleton h-11 w-20"></div>
+                } @else {
+                  <div class="text-4xl font-black leading-none tracking-tight text-slate-900 dark:text-white sm:text-5xl">
+                    {{ dashboard()?.actionRequired ?? 0 }}
+                  </div>
+                }
+                <div class="mt-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
+                  {{ dashboard()?.allergenReviews ?? 0 }} alerjen incelemesi kayıtta
+                </div>
+              </div>
+            </div>
+            <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs dark:border-slate-800/80">
+              <span class="text-slate-500 dark:text-slate-400">Aksiyon Bekleyen</span>
+              <span class="odv-badge-warning text-[10px] uppercase tracking-wider">Takipte</span>
+            </div>
+          </article>
+
+          <!-- KPI 4: Sky Portfolio Card -->
+          <article class="odv-kpi-card odv-rise" style="animation-delay: 180ms">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Reçete &amp; Onay</span>
+                <span class="flex size-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400">
+                  <span class="material-symbols-rounded" aria-hidden="true">menu_book</span>
+                </span>
+              </div>
+              <div class="mt-4">
+                @if (loading() && !dashboard()) {
+                  <div class="odv-skeleton h-11 w-20"></div>
+                } @else {
+                  <div class="text-4xl font-black leading-none tracking-tight text-slate-900 dark:text-white sm:text-5xl">
+                    {{ dashboard()?.recipes ?? 0 }}
+                  </div>
+                }
+                <div class="mt-1.5 text-xs font-semibold text-sky-600 dark:text-sky-400">
+                  {{ dashboard()?.approvals ?? 0 }} pazar onay dosyası
+                </div>
+              </div>
+            </div>
+            <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs dark:border-slate-800/80">
+              <span class="text-slate-500 dark:text-slate-400">Aktif Modüller</span>
+              <span class="odv-badge-info text-[10px] uppercase tracking-wider">Portföy</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- Compliance score ring + module shortcuts -->
+        <section class="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_1.15fr]">
           <article class="odv-card p-5 sm:p-6">
             <div class="mb-4 flex items-center justify-between">
               <h2 class="odv-section-title">Modüller</h2>
@@ -196,102 +320,69 @@ const NUTRITION_FIELDS: readonly { key: NutritionKey; label: string; step: strin
               }
             </div>
           </article>
-        </section>
 
-        <!-- KPI cards -->
-        <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Temel göstergeler">
-          @for (metric of metrics(); track metric.label; let i = $index) {
-            <article class="odv-card odv-card-hover odv-rise p-5" [style.animation-delay.ms]="i * 60">
-              <div class="flex items-center justify-between">
-                <span class="odv-kicker">{{ metric.label }}</span>
-                <span class="grid size-10 place-items-center rounded-xl" [class]="metric.tone"
-                  ><span class="material-symbols-rounded">{{ metric.icon }}</span></span
-                >
-              </div>
-              @if (loading() && !dashboard()) {
-                <div class="odv-skeleton mt-4 h-10 w-20"></div>
-              } @else {
-                <strong
-                  class="mt-4 block text-4xl font-black leading-none tracking-tight text-slate-900 dark:text-white"
-                  >{{ metric.value }}</strong
-                >
-              }
-              <span class="mt-2 block text-xs font-medium text-slate-500 dark:text-slate-400">{{
-                metric.note
-              }}</span>
-            </article>
-          }
-        </section>
-
-        <!-- Work queues -->
-        <section class="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <article class="odv-card overflow-hidden">
             <header class="flex items-center justify-between border-b border-slate-100 p-5 dark:border-slate-800">
               <div>
-                <h2 class="odv-section-title">Aksiyon bekleyenler</h2>
-                <p class="m-0 mt-0.5 text-xs text-slate-500">Reddedilen veya düzeltme isteyen kayıtlar</p>
+                <h2 class="odv-section-title">Aksiyon &amp; İnceleme Kuyruğu</h2>
+                <p class="m-0 mt-0.5 text-xs text-slate-500">Öncelikli düzeltme ve yaklaşan incelemeler</p>
               </div>
-              <span class="odv-badge-warning">{{ actionQueue().length }}</span>
+              <div class="flex items-center gap-1.5">
+                <span class="odv-badge-warning">{{ actionQueue().length }} aksiyon</span>
+                <span class="odv-badge-info">{{ reviewQueue().length }} inceleme</span>
+              </div>
             </header>
-            <ul class="m-0 list-none divide-y divide-slate-100 p-0 dark:divide-slate-800">
-              @for (row of actionQueue().slice(0, 5); track row.id) {
-                <li>
-                  <button
-                    type="button"
-                    class="flex w-full items-center gap-3 px-5 py-3 text-start transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                    (click)="openEdit(row)"
-                  >
-                    <span class="grid size-9 shrink-0 place-items-center rounded-lg" [class]="kindMeta[row.kind].tone"
-                      ><span class="material-symbols-rounded !text-lg">{{ kindMeta[row.kind].icon }}</span></span
+            <div class="grid divide-y divide-slate-100 dark:divide-slate-800 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+              <ul class="m-0 list-none divide-y divide-slate-100 p-0 dark:divide-slate-800">
+                @for (row of actionQueue().slice(0, 4); track row.id) {
+                  <li>
+                    <button
+                      type="button"
+                      class="flex w-full items-center gap-3 px-4 py-3 text-start transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                      (click)="openEdit(row)"
                     >
-                    <span class="min-w-0 flex-1">
-                      <strong class="block truncate text-sm">{{ row.name }}</strong>
-                      <span class="block truncate text-[11px] text-slate-500">{{ kindMeta[row.kind].label }} · {{ row.location }}</span>
-                    </span>
-                    <span [class]="statusMeta[row.status].badge">{{ statusMeta[row.status].label }}</span>
-                  </button>
-                </li>
-              } @empty {
-                <li class="flex items-center gap-3 px-5 py-8 text-sm text-slate-500">
-                  <span class="material-symbols-rounded text-emerald-500">task_alt</span>Bekleyen aksiyon yok.
-                </li>
-              }
-            </ul>
-          </article>
-
-          <article class="odv-card overflow-hidden">
-            <header class="flex items-center justify-between border-b border-slate-100 p-5 dark:border-slate-800">
-              <div>
-                <h2 class="odv-section-title">Yaklaşan incelemeler</h2>
-                <p class="m-0 mt-0.5 text-xs text-slate-500">Süresi geçenler en üstte</p>
-              </div>
-              <span class="odv-badge-info">{{ reviewQueue().length }}</span>
-            </header>
-            <ul class="m-0 list-none divide-y divide-slate-100 p-0 dark:divide-slate-800">
-              @for (row of reviewQueue().slice(0, 5); track row.id) {
-                <li>
-                  <button
-                    type="button"
-                    class="flex w-full items-center gap-3 px-5 py-3 text-start transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                    (click)="openEdit(row)"
-                  >
-                    <span class="w-12 shrink-0 text-center">
-                      <strong class="block text-lg font-black leading-none">{{ row.reviewDueAt | date: 'dd' }}</strong>
-                      <span class="text-[10px] font-bold uppercase text-slate-500">{{ row.reviewDueAt | date: 'MMM' }}</span>
-                    </span>
-                    <span class="min-w-0 flex-1">
-                      <strong class="block truncate text-sm">{{ row.name }}</strong>
-                      <span class="block truncate text-[11px] text-slate-500">{{ row.responsibleName || 'Sorumlu atanmadı' }}</span>
-                    </span>
-                    <span [class]="dueBadge(row)">{{ dueLabel(row) }}</span>
-                  </button>
-                </li>
-              } @empty {
-                <li class="flex items-center gap-3 px-5 py-8 text-sm text-slate-500">
-                  <span class="material-symbols-rounded text-slate-400">event_available</span>Planlanmış inceleme yok.
-                </li>
-              }
-            </ul>
+                      <span class="grid size-9 shrink-0 place-items-center rounded-lg" [class]="kindMeta[row.kind].tone"
+                        ><span class="material-symbols-rounded !text-lg">{{ kindMeta[row.kind].icon }}</span></span
+                      >
+                      <span class="min-w-0 flex-1">
+                        <strong class="block truncate text-xs sm:text-sm">{{ row.name }}</strong>
+                        <span class="block truncate text-[11px] text-slate-500">{{ kindMeta[row.kind].label }} · {{ row.location }}</span>
+                      </span>
+                      <span [class]="statusMeta[row.status].badge">{{ statusMeta[row.status].label }}</span>
+                    </button>
+                  </li>
+                } @empty {
+                  <li class="flex items-center gap-2.5 px-5 py-8 text-xs font-medium text-slate-500">
+                    <span class="material-symbols-rounded text-emerald-500">task_alt</span>Bekleyen aksiyon yok.
+                  </li>
+                }
+              </ul>
+              <ul class="m-0 list-none divide-y divide-slate-100 p-0 dark:divide-slate-800">
+                @for (row of reviewQueue().slice(0, 4); track row.id) {
+                  <li>
+                    <button
+                      type="button"
+                      class="flex w-full items-center gap-3 px-4 py-3 text-start transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                      (click)="openEdit(row)"
+                    >
+                      <span class="w-10 shrink-0 text-center">
+                        <strong class="block text-base font-black leading-none">{{ row.reviewDueAt | date: 'dd' }}</strong>
+                        <span class="text-[10px] font-bold uppercase text-slate-500">{{ row.reviewDueAt | date: 'MMM' }}</span>
+                      </span>
+                      <span class="min-w-0 flex-1">
+                        <strong class="block truncate text-xs sm:text-sm">{{ row.name }}</strong>
+                        <span class="block truncate text-[11px] text-slate-500">{{ row.responsibleName || 'Sorumlu atanmadı' }}</span>
+                      </span>
+                      <span [class]="dueBadge(row)">{{ dueLabel(row) }}</span>
+                    </button>
+                  </li>
+                } @empty {
+                  <li class="flex items-center gap-2.5 px-5 py-8 text-xs font-medium text-slate-500">
+                    <span class="material-symbols-rounded text-slate-400">event_available</span>Planlanmış inceleme yok.
+                  </li>
+                }
+              </ul>
+            </div>
           </article>
         </section>
       }
@@ -307,23 +398,50 @@ const NUTRITION_FIELDS: readonly { key: NutritionKey; label: string; step: strin
               <div class="odv-segment" role="group" aria-label="Kayıt görünümü">
                 <button type="button" class="odv-segment-item" [attr.aria-pressed]="!archived()" (click)="setArchived(false)">
                   <span class="material-symbols-rounded !text-base">folder_open</span>Aktif
+                  @if (!archived() && !loading()) {
+                    <span class="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10px] font-extrabold text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-300">
+                      {{ filteredRecords().length }}
+                    </span>
+                  }
                 </button>
                 <button type="button" class="odv-segment-item" [attr.aria-pressed]="archived()" (click)="setArchived(true)">
                   <span class="material-symbols-rounded !text-base">inventory</span>Arşiv
+                  @if (archived() && !loading()) {
+                    <span class="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-600 dark:bg-amber-950/70 dark:text-amber-300">
+                      {{ filteredRecords().length }}
+                    </span>
+                  }
                 </button>
               </div>
             </div>
-            <label class="relative block lg:w-96">
-              <span class="sr-only">Kayıt ara</span>
-              <span class="material-symbols-rounded pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-slate-400">search</span>
-              <input
-                class="odv-input ps-10"
-                type="search"
-                placeholder="Ürün, SKU, marka, pazar veya sorumlu ara…"
-                [value]="search()"
-                (input)="search.set($any($event.target).value); scheduleLoad()"
-              />
-            </label>
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <label class="relative block sm:w-80">
+                <span class="sr-only">Kayıt ara</span>
+                <span class="material-symbols-rounded pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-slate-400">search</span>
+                <input
+                  class="odv-input ps-10"
+                  type="search"
+                  placeholder="Ürün, SKU, marka, pazar veya sorumlu ara…"
+                  [value]="search()"
+                  (input)="search.set($any($event.target).value); scheduleLoad()"
+                />
+              </label>
+              @if (availableMarkets().length > 1) {
+                <label class="block sm:w-44">
+                  <span class="sr-only">Pazar filtresi</span>
+                  <select
+                    class="odv-input cursor-pointer font-semibold"
+                    [value]="selectedMarket()"
+                    (change)="selectedMarket.set($any($event.target).value)"
+                  >
+                    <option value="">Tüm pazarlar</option>
+                    @for (market of availableMarkets(); track market) {
+                      <option [value]="market">{{ market }}</option>
+                    }
+                  </select>
+                </label>
+              }
+            </div>
           </div>
           <div class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Duruma göre filtrele">
             <button type="button" class="odv-chip" [attr.aria-pressed]="!status()" (click)="setStatus(null)">Tümü</button>
@@ -348,18 +466,18 @@ const NUTRITION_FIELDS: readonly { key: NutritionKey; label: string; step: strin
               </div>
             }
           </div>
-        } @else if (!records().length) {
+        } @else if (!filteredRecords().length) {
           <div class="grid place-items-center px-6 py-16 text-center">
             <span class="grid size-16 place-items-center rounded-2xl bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">
-              <span class="material-symbols-rounded !text-3xl">{{ search() || status() ? 'search_off' : 'nutrition' }}</span>
+              <span class="material-symbols-rounded !text-3xl">{{ search() || status() || selectedMarket() ? 'search_off' : 'nutrition' }}</span>
             </span>
             <h3 class="mb-1 mt-4 text-base font-black">
-              {{ search() || status() ? 'Eşleşen kayıt bulunamadı' : 'Bu görünümde kayıt yok' }}
+              {{ search() || status() || selectedMarket() ? 'Eşleşen kayıt bulunamadı' : 'Bu görünümde kayıt yok' }}
             </h3>
             <p class="m-0 max-w-sm text-sm text-slate-500">
-              {{ search() || status() ? 'Filtreleri temizleyip tekrar deneyin.' : 'İlk kaydı oluşturarak uyum izini başlatın.' }}
+              {{ search() || status() || selectedMarket() ? 'Filtreleri temizleyip tekrar deneyin.' : 'İlk kaydı oluşturarak uyum izini başlatın.' }}
             </p>
-            @if (search() || status()) {
+            @if (search() || status() || selectedMarket()) {
               <button type="button" class="odv-btn-soft mt-5" (click)="clearFilters()">Filtreleri temizle</button>
             } @else if (!archived()) {
               <button type="button" class="odv-btn-primary mt-5" (click)="openCreate()">
@@ -381,19 +499,19 @@ const NUTRITION_FIELDS: readonly { key: NutritionKey; label: string; step: strin
                   <th class="odv-th">Pazar</th>
                   <th class="odv-th">İnceleme</th>
                   <th class="odv-th">Durum</th>
-                  <th class="odv-th"><span class="sr-only">İşlem</span></th>
+                  <th class="odv-th text-end">İşlemler</th>
                 </tr>
               </thead>
               <tbody>
-                @for (row of records(); track row.id) {
-                  <tr class="group cursor-pointer transition hover:bg-violet-50/40 dark:hover:bg-slate-800/40" (click)="openEdit(row)">
+                @for (row of filteredRecords(); track row.id) {
+                  <tr class="group cursor-pointer transition hover:bg-indigo-50/40 dark:hover:bg-slate-800/50" (click)="openEdit(row)">
                     <td class="odv-td">
                       <div class="flex items-center gap-3">
-                        <span class="grid size-10 shrink-0 place-items-center rounded-xl" [class]="kindMeta[row.kind].tone"
+                        <span class="grid size-10 shrink-0 place-items-center rounded-xl transition-transform group-hover:scale-105" [class]="kindMeta[row.kind].tone"
                           ><span class="material-symbols-rounded">{{ kindMeta[row.kind].icon }}</span></span
                         >
                         <span class="min-w-0">
-                          <strong class="block truncate">{{ row.name }}</strong>
+                          <strong class="block truncate transition-colors group-hover:text-indigo-600 dark:group-hover:text-indigo-400">{{ row.name }}</strong>
                           <span class="block truncate text-xs text-slate-500">{{ subtitle(row) }} · v{{ row.version }}</span>
                         </span>
                       </div>
@@ -420,14 +538,35 @@ const NUTRITION_FIELDS: readonly { key: NutritionKey; label: string; step: strin
                       >
                     </td>
                     <td class="odv-td text-end">
-                      <button
-                        type="button"
-                        class="odv-icon-btn opacity-60 transition group-hover:opacity-100"
-                        [attr.aria-label]="row.name + ' kaydını aç'"
-                        (click)="$event.stopPropagation(); openEdit(row)"
-                      >
-                        <span class="material-symbols-rounded directional-icon">chevron_right</span>
-                      </button>
+                      <div class="inline-flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          class="odv-icon-btn !size-8"
+                          [attr.aria-label]="row.name + ' kaydını düzenle'"
+                          title="Düzenle"
+                          (click)="$event.stopPropagation(); openEdit(row)"
+                        >
+                          <span class="material-symbols-rounded !text-[18px]">edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          class="odv-icon-btn !size-8"
+                          [attr.aria-label]="row.name + ' kaydını kopyala'"
+                          title="Taslak olarak kopyala"
+                          (click)="$event.stopPropagation(); duplicateRecord(row)"
+                        >
+                          <span class="material-symbols-rounded !text-[18px]">content_copy</span>
+                        </button>
+                        <button
+                          type="button"
+                          class="odv-icon-btn odv-icon-btn-danger !size-8"
+                          [attr.aria-label]="row.name + (row.archivedAt ? ' kaydını arşivden çıkar' : ' kaydını arşivle')"
+                          [title]="row.archivedAt ? 'Arşivden çıkar' : 'Arşivle'"
+                          (click)="$event.stopPropagation(); toggleArchive(row)"
+                        >
+                          <span class="material-symbols-rounded !text-[18px]">{{ row.archivedAt ? 'unarchive' : 'archive' }}</span>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 }
@@ -437,7 +576,7 @@ const NUTRITION_FIELDS: readonly { key: NutritionKey; label: string; step: strin
 
           <!-- Mobile cards -->
           <ul class="m-0 list-none divide-y divide-slate-100 p-0 dark:divide-slate-800 md:hidden">
-            @for (row of records(); track row.id) {
+            @for (row of filteredRecords(); track row.id) {
               <li>
                 <button type="button" class="flex w-full items-start gap-3 p-4 text-start" (click)="openEdit(row)">
                   <span class="grid size-10 shrink-0 place-items-center rounded-xl" [class]="kindMeta[row.kind].tone"
@@ -459,7 +598,7 @@ const NUTRITION_FIELDS: readonly { key: NutritionKey; label: string; step: strin
           </ul>
 
           <footer class="flex items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-xs text-slate-500 dark:border-slate-800">
-            <span>{{ records().length }} kayıt gösteriliyor</span>
+            <span>{{ filteredRecords().length }} kayıt gösteriliyor</span>
             @if (nextCursor()) {
               <button type="button" class="odv-btn-soft" [disabled]="loadingMore()" (click)="loadMore()">
                 {{ loadingMore() ? 'Yükleniyor…' : 'Daha fazla yükle' }}
@@ -636,7 +775,10 @@ const NUTRITION_FIELDS: readonly { key: NutritionKey; label: string; step: strin
         </div>
 
         <aside class="lg:sticky lg:top-0 lg:self-start">
-          <app-label-preview [draft]="draft()" />
+          <app-label-preview
+            [draft]="draft()"
+            (declareMissingAllergens)="appendAllergens($event)"
+          />
         </aside>
       </div>
     </app-slide-over>
@@ -645,12 +787,12 @@ const NUTRITION_FIELDS: readonly { key: NutritionKey; label: string; step: strin
 export class FoodLabelPage {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(FoodLabelApi);
+  private readonly toast = inject(ToastService);
   readonly kindMeta = KIND_META;
   readonly kindOptions = KIND_OPTIONS;
   readonly statusMeta = STATUS_META;
   readonly statusOptions = STATUS_OPTIONS;
   readonly nutritionFields = NUTRITION_FIELDS;
-  readonly ring = { circumference: 2 * Math.PI * 52 };
   readonly selectedKindClass = 'border-violet-500 ring-2 ring-violet-500/20 text-violet-700 dark:text-violet-200';
   readonly idleKindClass = 'border-slate-200 text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:text-slate-300';
 
@@ -671,6 +813,7 @@ export class FoodLabelPage {
   readonly error = signal('');
   readonly search = signal('');
   readonly status = signal<FoodLabelStatus | null>(null);
+  readonly selectedMarket = signal('');
   readonly archived = signal(false);
   readonly drawerOpen = signal(false);
   readonly saving = signal(false);
@@ -681,29 +824,24 @@ export class FoodLabelPage {
   private timer?: ReturnType<typeof setTimeout>;
 
   readonly score = computed(() => this.dashboard()?.complianceScore ?? 100);
-  readonly ringOffset = computed(() => this.ring.circumference * (1 - this.score() / 100));
+  readonly approvalRate = computed(() => {
+    const d = this.dashboard();
+    if (!d || !d.total) return 0;
+    return Math.round((d.approved / d.total) * 100);
+  });
+  readonly availableMarkets = computed(() =>
+    [...new Set(this.records().map((r) => (r.market || r.locale || '').trim()).filter(Boolean))].sort(),
+  );
+  readonly filteredRecords = computed(() => {
+    const market = this.selectedMarket();
+    if (!market) return this.records();
+    return this.records().filter((row) => (row.market || row.locale || '').trim() === market);
+  });
   readonly scoreHeadline = computed(() => {
     const score = this.score();
     if (score >= 90) return 'Etiketleriniz pazara hazır';
     if (score >= 70) return 'Birkaç kayıt dikkat bekliyor';
     return 'Uyum riski yüksek, aksiyon alın';
-  });
-  readonly heroStats = computed(() => {
-    const d = this.dashboard();
-    return [
-      { label: '30 gün içinde', value: d?.dueSoon ?? 0 },
-      { label: 'Aksiyon', value: d?.actionRequired ?? 0 },
-      { label: 'Onaylı', value: d?.approved ?? 0 },
-    ];
-  });
-  readonly metrics = computed(() => {
-    const d = this.dashboard();
-    return [
-      { label: 'Toplam kayıt', value: d?.total ?? 0, icon: 'folder_copy', note: 'Aktif ürün ve uyum dosyaları', tone: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300' },
-      { label: 'Ürün kartı', value: d?.products ?? 0, icon: 'inventory_2', note: 'Pazara hazırlanan ürünler', tone: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300' },
-      { label: 'Alerjen incelemesi', value: d?.allergenReviews ?? 0, icon: 'warning', note: 'Doğrulanan risk analizleri', tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300' },
-      { label: 'Onaylı kayıt', value: d?.approved ?? 0, icon: 'verified', note: 'Yayınlanabilir kararlar', tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' },
-    ];
   });
   readonly modules = computed(() => {
     const d = this.dashboard();
@@ -781,6 +919,7 @@ export class FoodLabelPage {
   clearFilters() {
     this.search.set('');
     this.status.set(null);
+    this.selectedMarket.set('');
     void this.load();
   }
   has(section: DraftSection) {
@@ -823,6 +962,46 @@ export class FoodLabelPage {
     this.saveError.set('');
     this.drawerOpen.set(true);
   }
+  duplicateRecord(row: FoodLabelRecord) {
+    this.editing.set(null);
+    this.draft.set({
+      kind: row.kind,
+      name: `${row.name} (Kopya)`,
+      location: row.location,
+      market: row.market ?? '',
+      sku: row.sku ? `${row.sku}-COPY` : '',
+      brand: row.brand ?? '',
+      locale: row.locale ?? 'tr-TR',
+      netQuantity: row.netQuantity ?? '',
+      ingredients: row.ingredients ?? '',
+      allergensText: row.allergens.join(', '),
+      claimsText: row.claims.join(', '),
+      energyKcal: row.energyKcal,
+      proteinG: row.proteinG,
+      carbohydratesG: row.carbohydratesG,
+      fatG: row.fatG,
+      saltG: row.saltG,
+      responsibleName: row.responsibleName ?? '',
+      reviewDueAt: '',
+      approvedAt: '',
+      notes: row.notes ?? '',
+      documentRefsText: row.documentRefs.join(', '),
+      status: 'draft',
+    });
+    this.dirty.set(true);
+    this.saveError.set('');
+    this.drawerOpen.set(true);
+    this.toast.info('Kayıt yeni taslak olarak kopyalandı.');
+  }
+  appendAllergens(missing: readonly string[]) {
+    const existing = this.draft()
+      .allergensText.split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const merged = [...new Set([...existing, ...missing])];
+    this.patch('allergensText', merged.join(', '));
+    this.toast.success('Algılanan alerjenler beyana eklendi.');
+  }
   patch<K extends keyof RecordDraft>(key: K, value: RecordDraft[K]) {
     this.draft.update((draft) => ({ ...draft, [key]: value }));
     this.dirty.set(true);
@@ -848,6 +1027,7 @@ export class FoodLabelPage {
       else await this.api.create(draft);
       this.dirty.set(false);
       this.drawerOpen.set(false);
+      this.toast.success(row ? 'Kayıt güncellendi.' : 'Yeni kayıt oluşturuldu.');
       await this.load();
     } catch (error) {
       this.saveError.set(error instanceof Error ? error.message : 'Kayıt kaydedilemedi.');
@@ -875,6 +1055,7 @@ export class FoodLabelPage {
       else await this.api.archive(row.id);
       this.dirty.set(false);
       this.drawerOpen.set(false);
+      this.toast.success(row.archivedAt ? 'Kayıt arşivden çıkarıldı.' : 'Kayıt arşivlendi.');
       await this.load();
     } catch (error) {
       this.saveError.set(error instanceof Error ? error.message : 'İşlem tamamlanamadı.');
@@ -889,9 +1070,41 @@ export class FoodLabelPage {
       link.download = `foodlabel-uyum-paketi-${new Date().toISOString().slice(0, 10)}.json`;
       link.click();
       URL.revokeObjectURL(link.href);
+      this.toast.success('Uyum paketi indirildi.');
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'Rapor oluşturulamadı.');
     }
+  }
+  exportCsv() {
+    const rows = this.filteredRecords();
+    if (!rows.length) return;
+    const esc = (v: string | number | null | undefined) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = ['Ad', 'Tür', 'SKU', 'Marka', 'Üretim Yeri', 'Pazar', 'Durum', 'Sürüm', 'Sonraki İnceleme'];
+    const lines = [
+      header.map(esc).join(','),
+      ...rows.map((r) =>
+        [
+          r.name,
+          KIND_META[r.kind].label,
+          r.sku,
+          r.brand,
+          r.location,
+          r.market || r.locale,
+          STATUS_META[r.status].label,
+          `v${r.version}`,
+          r.reviewDueAt ? r.reviewDueAt.slice(0, 10) : '',
+        ]
+          .map(esc)
+          .join(','),
+      ),
+    ];
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `foodlabel-kayitlar-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+    this.toast.success('CSV dışa aktarıldı.');
   }
   subtitle(row: FoodLabelRecord) {
     return recordSubtitle(row);
