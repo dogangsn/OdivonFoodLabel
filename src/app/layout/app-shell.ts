@@ -169,6 +169,19 @@ const THEME_KEY = 'odivon:theme';
             </nav>
           </div>
           <div class="flex items-center gap-2">
+            @if (version.updateRequired()) {
+              <button
+                type="button"
+                (click)="version.openModal()"
+                class="inline-flex min-h-9 items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-rose-500 px-3 py-1.5 text-xs font-extrabold text-white shadow-md shadow-indigo-500/25 transition hover:opacity-95"
+              >
+                <span class="relative flex size-2">
+                  <span class="absolute inline-flex size-full animate-ping rounded-full bg-white opacity-75"></span>
+                  <span class="relative inline-flex size-2 rounded-full bg-white"></span>
+                </span>
+                <span>Yeni güncelleme geldi</span>
+              </button>
+            }
             <app-language-selector />
             <button
               type="button"

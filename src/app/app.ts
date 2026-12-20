@@ -9,7 +9,7 @@ import { UpdateBanner } from './shared/ui/update-banner';
   imports: [RouterOutlet, UpdateBanner],
   template: `
     <router-outlet />
-    @defer (when version.modalVisible()) {
+    @defer (when version.modalVisible() || version.updateRequired()) {
       <app-update-banner />
     }
   `,

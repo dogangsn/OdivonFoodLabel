@@ -9,6 +9,37 @@ import { VersionStore } from '../../core/version/version-store';
     '(document:keydown.escape)': 'onEscape()',
   },
   template: `
+    @if (version.updateRequired()) {
+      <div
+        role="status"
+        aria-live="polite"
+        class="fixed inset-x-0 top-0 z-[95] flex flex-wrap items-center justify-center gap-x-4 gap-y-2 bg-gradient-to-r from-indigo-600 via-purple-600 to-rose-500 px-4 py-2.5 text-xs font-bold text-white shadow-lg"
+      >
+        <span class="inline-flex items-center gap-2">
+          <span class="relative flex size-2.5">
+            <span class="absolute inline-flex size-full animate-ping rounded-full bg-white opacity-75"></span>
+            <span class="relative inline-flex size-2.5 rounded-full bg-white"></span>
+          </span>
+          <span>
+            Yeni güncelleme geldi:
+            <strong class="font-mono">v{{ version.current.version }}</strong>
+            @if (version.remote()?.version) {
+              → <strong class="font-mono">v{{ version.remote()?.version }}</strong>
+            }
+          </span>
+        </span>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1 text-xs font-extrabold text-indigo-700 shadow-xs transition hover:bg-indigo-50"
+          [disabled]="version.updating()"
+          (click)="version.applyUpdate()"
+        >
+          <span class="material-symbols-rounded !text-sm" [class.animate-spin]="version.updating()" aria-hidden="true">refresh</span>
+          {{ (version.updating() ? 'update.updating' : 'update.action') | t }}
+        </button>
+      </div>
+    }
+
     @if (version.modalVisible()) {
       <div
         class="odv-fade-in fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-md sm:p-6"
@@ -129,9 +160,23 @@ import { VersionStore } from '../../core/version/version-store';
           }
 
           <footer
-            class="mt-2 flex items-center justify-end gap-3 border-t border-slate-100 bg-slate-50/70 px-6 py-4 dark:border-slate-800 dark:bg-slate-900/60 sm:px-7"
+            class="mt-2 flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 bg-slate-50/70 px-6 py-4 dark:border-slate-800 dark:bg-slate-900/60 sm:px-7"
           >
             @if (!version.updateRequired()) {
+              <button
+                type="button"
+                class="odv-btn-soft"
+                [disabled]="version.checking()"
+                (click)="version.check()"
+              >
+                <span
+                  class="material-symbols-rounded !text-base"
+                  [class.animate-spin]="version.checking()"
+                  aria-hidden="true"
+                  >sync</span
+                >
+                <span>{{ version.checking() ? 'Kontrol ediliyor…' : 'Güncellemeyi Kontrol Et' }}</span>
+              </button>
               <button type="button" class="odv-btn-ghost" (click)="version.closeModal()">
                 {{ 'common.close' | t }}
               </button>

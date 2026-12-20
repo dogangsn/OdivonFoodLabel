@@ -27,15 +27,18 @@ export class VersionStore {
   readonly updateRequired = signal(false);
   readonly modalVisible = signal(false);
   readonly updating = signal(false);
+  readonly checking = signal(false);
+  readonly lastCheckedAt = signal<Date | null>(null);
 
   start(): void {
     if (this.timer) return;
     void this.syncLocalVersion();
     void this.check();
-    this.timer = window.setInterval(() => void this.check(), 300_000);
+    this.timer = window.setInterval(() => void this.check(), 60_000);
     this.document.addEventListener('visibilitychange', () => {
       if (this.document.visibilityState === 'visible') void this.check();
     });
+    window.addEventListener('focus', () => void this.check());
   }
 
   /**
@@ -68,20 +71,28 @@ export class VersionStore {
     return true;
   }
 
-  async check(): Promise<void> {
+  async check(): Promise<boolean> {
+    if (this.checking()) return this.updateRequired();
+    this.checking.set(true);
     try {
       const response = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
-      if (!response.ok) return;
+      if (!response.ok) return false;
       const value = (await response.json()) as RemoteVersion;
       this.remote.set(value);
+      this.lastCheckedAt.set(new Date());
       const versionChanged = Boolean(value.version && value.version !== this.current.version);
       const buildChanged = Boolean(value.buildId && value.buildId !== this.current.buildId);
       if (versionChanged || buildChanged) {
         this.updateRequired.set(true);
         this.modalVisible.set(true);
+        return true;
       }
+      return false;
     } catch {
       /* Network errors should never disrupt the workspace. */
+      return false;
+    } finally {
+      this.checking.set(false);
     }
   }
 
