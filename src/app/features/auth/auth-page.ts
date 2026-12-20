@@ -76,6 +76,15 @@ import { LanguageSelector } from '../../shared/ui/language-selector';
             ><strong>Odivon · {{ product.name }}</strong>
           </div>
           <div class="mb-8">
+            @if (versionUpdated && !isRegister) {
+              <div
+                role="status"
+                class="mb-5 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-semibold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200"
+              >
+                <span class="material-symbols-rounded !text-lg shrink-0" aria-hidden="true">verified</span>
+                <span>{{ 'auth.updatedNotice' | t }}</span>
+              </div>
+            }
             <span class="text-xs font-extrabold uppercase tracking-[.18em] text-violet-600">{{
               isRegister ? 'Yeni çalışma alanı' : 'Tekrar hoş geldiniz'
             }}</span>
@@ -220,8 +229,10 @@ import { LanguageSelector } from '../../shared/ui/language-selector';
   `,
 })
 export class AuthPage {
+  private readonly route = inject(ActivatedRoute);
   readonly product = PRODUCT;
-  readonly isRegister = inject(ActivatedRoute).snapshot.data['mode'] === 'register';
+  readonly isRegister = this.route.snapshot.data['mode'] === 'register';
+  readonly versionUpdated = this.route.snapshot.queryParamMap.get('updated') === '1';
   readonly showPassword = signal(false);
   readonly busy = signal(false);
   readonly error = signal('');

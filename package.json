@@ -1,7 +1,9 @@
 {
   "name": "odivon-food-label",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
+    "version:bump": "node scripts/bump-version.mjs",
     "ng": "ng",
     "prestart": "node scripts/write-version.mjs",
     "start": "ng serve",

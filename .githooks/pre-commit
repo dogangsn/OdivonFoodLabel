@@ -1,0 +1,10 @@
+#!/bin/sh
+# Automatically bumps package.json patch version on every commit so clients detect the new release,
+# clear stale cookies/session, and redirect cleanly to /login.
+# To skip once: SKIP_VERSION_BUMP=1 git commit -m "..."
+
+if [ -f ".git/MERGE_HEAD" ] || [ -d ".git/rebase-merge" ] || [ -d ".git/rebase-apply" ]; then
+  exit 0
+fi
+
+node scripts/bump-version.mjs --stage

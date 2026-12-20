@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject, signal } from '@angular/core';
+import { FirebaseIdentity } from '../auth/firebase-identity';
 import { BUILD_INFO } from './build-info';
 
 export interface RemoteVersion {
@@ -7,12 +8,18 @@ export interface RemoteVersion {
   buildId?: string;
   commit?: string;
   releasedAt?: string;
+  forceLogout?: boolean;
   releaseNotes?: string[];
 }
+
+export const VERSION_STORAGE_KEY = 'odivon:food-label:client_version';
+const THEME_KEY = 'odivon:theme';
+const LANG_KEY = 'odivon:preferred_lang';
 
 @Injectable({ providedIn: 'root' })
 export class VersionStore {
   private readonly document = inject(DOCUMENT);
+  private readonly identity = inject(FirebaseIdentity);
   private timer: number | undefined;
 
   readonly current = BUILD_INFO;
@@ -23,11 +30,42 @@ export class VersionStore {
 
   start(): void {
     if (this.timer) return;
+    void this.syncLocalVersion();
     void this.check();
     this.timer = window.setInterval(() => void this.check(), 300_000);
     this.document.addEventListener('visibilitychange', () => {
       if (this.document.visibilityState === 'visible') void this.check();
     });
+  }
+
+  /**
+   * Detects when the browser loaded a newer committed version than the one stored in localStorage.
+   * When a version change is detected, wipes cookies, session/local storage and redirects to /login.
+   */
+  async syncLocalVersion(): Promise<boolean> {
+    let stored: string | null = null;
+    try {
+      stored = localStorage.getItem(VERSION_STORAGE_KEY);
+    } catch {
+      return false;
+    }
+
+    if (!stored) {
+      try {
+        localStorage.setItem(VERSION_STORAGE_KEY, this.current.version);
+      } catch {
+        /* storage unavailable */
+      }
+      return false;
+    }
+
+    if (stored === this.current.version) {
+      return false;
+    }
+
+    await this.clearClientSession(this.current.version);
+    this.navigateToLogin();
+    return true;
   }
 
   async check(): Promise<void> {
@@ -36,7 +74,9 @@ export class VersionStore {
       if (!response.ok) return;
       const value = (await response.json()) as RemoteVersion;
       this.remote.set(value);
-      if (value.buildId && value.buildId !== BUILD_INFO.buildId) {
+      const versionChanged = Boolean(value.version && value.version !== this.current.version);
+      const buildChanged = Boolean(value.buildId && value.buildId !== this.current.buildId);
+      if (versionChanged || buildChanged) {
         this.updateRequired.set(true);
         this.modalVisible.set(true);
       }
@@ -60,39 +100,99 @@ export class VersionStore {
     }
   }
 
-  /** Safely clears Service Worker & Cache Storage while preserving theme and language preferences. */
+  /**
+   * Clears all cookies, session/local storage, Firebase auth session, Service Workers and caches
+   * (preserving theme and language preferences), then redirects cleanly to /login.
+   */
   async applyUpdate(): Promise<void> {
     if (this.updating()) return;
     this.updating.set(true);
 
+    try {
+      await this.clearClientSession(this.remote()?.version ?? this.current.version);
+    } finally {
+      this.navigateToLogin();
+    }
+  }
+
+  async clearClientSession(targetVersion: string): Promise<void> {
     let theme: string | null = null;
     let language: string | null = null;
     try {
-      theme = localStorage.getItem('odivon:theme');
-      language = localStorage.getItem('odivon:preferred_lang');
+      theme = localStorage.getItem(THEME_KEY);
+      language = localStorage.getItem(LANG_KEY);
     } catch {
       /* storage unavailable */
     }
 
     try {
-      if ('serviceWorker' in navigator) {
+      await this.identity.logout();
+    } catch {
+      /* continue cleanup even if offline */
+    }
+
+    this.clearAllCookies();
+
+    try {
+      sessionStorage.clear();
+    } catch {
+      /* storage unavailable */
+    }
+
+    try {
+      localStorage.clear();
+      if (theme) localStorage.setItem(THEME_KEY, theme);
+      if (language) localStorage.setItem(LANG_KEY, language);
+      localStorage.setItem(VERSION_STORAGE_KEY, targetVersion);
+    } catch {
+      /* storage unavailable */
+    }
+
+    try {
+      if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
         const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map((x) => x.unregister()));
+        await Promise.all(regs.map((reg) => reg.unregister()));
       }
-      if ('caches' in window) {
+      if (typeof window !== 'undefined' && 'caches' in window) {
         const keys = await caches.keys();
-        await Promise.all(
-          keys.filter((x) => x.startsWith('ngsw:') || x.startsWith('odivon:')).map((x) => caches.delete(x)),
-        );
+        await Promise.all(keys.map((key) => caches.delete(key)));
       }
-      try {
-        if (theme) localStorage.setItem('odivon:theme', theme);
-        if (language) localStorage.setItem('odivon:preferred_lang', language);
-      } catch {
-        /* storage unavailable */
+    } catch {
+      /* ignore cache cleanup errors */
+    }
+  }
+
+  clearAllCookies(): void {
+    const raw = this.document.cookie;
+    if (!raw) return;
+
+    const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+    const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
+    const paths = new Set<string>(['/', pathname]);
+    const domains = new Set<string>(['']);
+    if (hostname && hostname !== 'localhost' && !/^\d+(\.\d+){3}$/.test(hostname)) {
+      domains.add(hostname);
+      const parts = hostname.split('.');
+      if (parts.length >= 2) {
+        domains.add(`.${parts.slice(-2).join('.')}`);
       }
-    } finally {
-      window.location.reload();
+    }
+
+    for (const entry of raw.split(';')) {
+      const name = entry.split('=')[0]?.trim();
+      if (!name) continue;
+      for (const path of paths) {
+        for (const domain of domains) {
+          const domainPart = domain ? `; domain=${domain}` : '';
+          this.document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0; path=${path}${domainPart}`;
+        }
+      }
+    }
+  }
+
+  navigateToLogin(): void {
+    if (typeof window !== 'undefined') {
+      window.location.replace('/login?updated=1');
     }
   }
 }

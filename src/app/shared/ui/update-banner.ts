@@ -117,6 +117,17 @@ import { VersionStore } from '../../core/version/version-store';
             </div>
           }
 
+          @if (version.updateRequired()) {
+            <div class="px-6 pt-2 sm:px-7">
+              <div
+                class="flex items-start gap-2.5 rounded-xl border border-amber-200/80 bg-amber-50/80 px-3.5 py-2.5 text-xs font-medium text-amber-800 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-200"
+              >
+                <span class="material-symbols-rounded !text-base shrink-0 mt-0.5" aria-hidden="true">cookie</span>
+                <span>{{ 'update.sessionResetHint' | t }}</span>
+              </div>
+            </div>
+          }
+
           <footer
             class="mt-2 flex items-center justify-end gap-3 border-t border-slate-100 bg-slate-50/70 px-6 py-4 dark:border-slate-800 dark:bg-slate-900/60 sm:px-7"
           >
