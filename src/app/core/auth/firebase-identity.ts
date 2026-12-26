@@ -14,7 +14,6 @@ import {
   getAuth,
   onAuthStateChanged,
   reload,
-  sendPasswordResetEmail,
   setPersistence,
   signInWithEmailAndPassword,
   signOut,
@@ -84,12 +83,6 @@ export class FirebaseIdentity {
     await this.initialize();
     if (this.auth) await signOut(this.auth);
     this.user.set(null);
-  }
-
-  async resetPassword(email: string): Promise<void> {
-    await this.initialize();
-    if (!this.auth) throw new Error('Firebase Auth is not configured.');
-    await sendPasswordResetEmail(this.auth, email.trim().toLowerCase());
   }
 
   async refreshUser(): Promise<User | null> {

@@ -29,6 +29,10 @@ export const routes: Routes = [
       import('./features/auth/forgot-password-page').then((m) => m.ForgotPasswordPage),
   },
   {
+    path: 'sifre-belirle',
+    loadComponent: () => import('./features/auth/set-password-page').then((m) => m.SetPasswordPage),
+  },
+  {
     path: 'verify-email',
     canActivate: [pendingVerificationGuard],
     loadComponent: () => import('./features/auth/verify-email-page').then((m) => m.VerifyEmailPage),

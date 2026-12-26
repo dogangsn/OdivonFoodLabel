@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { FirebaseIdentity } from './firebase-identity';
 import { IdentityApi, IdentityProfile } from './identity-api';
+import { PasswordLinks } from './password-links';
 
 export interface AppSession {
   readonly name: string;
@@ -18,6 +19,7 @@ export interface AppSession {
 @Injectable({ providedIn: 'root' })
 export class AuthStore {
   private readonly identity = inject(FirebaseIdentity);
+  private readonly passwordLinks = inject(PasswordLinks);
   private readonly api = inject(IdentityApi);
   private readonly storageKey = 'odivon:food-label:session';
   readonly session = signal<AppSession | null>(this.restore());
@@ -48,7 +50,7 @@ export class AuthStore {
     }));
   }
   resetPassword(email: string) {
-    return this.identity.resetPassword(email);
+    return this.passwordLinks.request(email);
   }
   async resendVerification() {
     const email = this.session()?.email;

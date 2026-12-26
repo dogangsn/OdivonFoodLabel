@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject, signal } from '@angular/core';
 import { FirebaseIdentity } from '../auth/firebase-identity';
+import { PASSWORD_PAGE_PATH } from '../auth/password-links';
 import { BUILD_INFO } from './build-info';
 
 export interface RemoteVersion {
@@ -46,6 +47,8 @@ export class VersionStore {
    * When a version change is detected, wipes cookies, session/local storage and redirects to /login.
    */
   async syncLocalVersion(): Promise<boolean> {
+    // Whoever opened a password link must be able to finish; the next page load does the clean-up.
+    if (window.location.pathname.startsWith(PASSWORD_PAGE_PATH)) return false;
     let stored: string | null = null;
     try {
       stored = localStorage.getItem(VERSION_STORAGE_KEY);

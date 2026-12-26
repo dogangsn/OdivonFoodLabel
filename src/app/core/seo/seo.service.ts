@@ -34,6 +34,11 @@ const ROUTE_SEO: Record<string, RouteSeo> = {
     description: 'Odivon FoodLabel hesabınız için güvenli şifre sıfırlama bağlantısı isteyin.',
     indexable: false,
   },
+  '/sifre-belirle': {
+    title: 'Şifre Belirle | Odivon FoodLabel',
+    description: 'Odivon FoodLabel hesabınız için şifrenizi belirleyin.',
+    indexable: false,
+  },
   '/legal/terms': {
     title: 'Kullanım Koşulları | Odivon FoodLabel',
     description: 'Odivon FoodLabel SaaS platformu kullanım koşulları.',

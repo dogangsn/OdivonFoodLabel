@@ -55,7 +55,7 @@ import { LanguageSelector } from '../../shared/ui/language-selector';
               <span class="material-symbols-rounded !text-xl shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true"
                 >mark_email_read</span
               >
-              <span>Bağlantı gönderildi. Gelen kutunuzu ve spam klasörünü kontrol edin.</span>
+              <span>Bu adrese ait bir hesap varsa bağlantıyı gönderdik. Gelen kutunuzu ve spam klasörünü kontrol edin.</span>
             </div>
           } @else {
             <form class="space-y-4" (submit)="send($event)">
@@ -126,7 +126,7 @@ export class ForgotPasswordPage {
         await this.auth.resetPassword(this.model().email);
         this.sent.set(true);
       } catch {
-        this.error.set('Bağlantı gönderilemedi. Adresi kontrol edip tekrar deneyin.');
+        this.error.set('Bağlantı istenemedi. Biraz sonra tekrar deneyin.');
       } finally {
         this.busy.set(false);
       }
